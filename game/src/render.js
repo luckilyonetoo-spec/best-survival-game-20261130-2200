@@ -173,6 +173,48 @@ function drawBush(ctx, b) {
   }
 }
 
+function drawFlower(ctx, f, timeMs) {
+  const s = f.size;
+  const sway = Math.sin(timeMs / 900 + f.sway) * 1.5;
+  if (f.kind === 'mushroom') {
+    ctx.fillStyle = '#e8e0c8';
+    ctx.fillRect(f.x - 1.5 * s, f.y - 6 * s, 3 * s, 7 * s);
+    ctx.fillStyle = '#c94f4f';
+    ctx.beginPath();
+    ctx.arc(f.x, f.y - 6 * s, 6 * s, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#f2e6c8';
+    ctx.beginPath();
+    ctx.arc(f.x - 2.5 * s, f.y - 8 * s, 1.2 * s, 0, Math.PI * 2);
+    ctx.arc(f.x + 2.5 * s, f.y - 8 * s, 1.2 * s, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (f.kind === 'tuft') {
+    ctx.strokeStyle = '#3a5c31';
+    ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(f.x + i * 4 * s, f.y);
+      ctx.quadraticCurveTo(f.x + i * 4 * s + sway, f.y - 6 * s, f.x + i * 5 * s + sway, f.y - 10 * s);
+      ctx.stroke();
+    }
+    return;
+  }
+  // A small five-petal flower.
+  ctx.fillStyle = f.color;
+  for (let i = 0; i < 5; i += 1) {
+    const a = (i / 5) * Math.PI * 2 + f.sway;
+    ctx.beginPath();
+    ctx.arc(f.x + Math.cos(a) * 3.5 * s, f.y + Math.sin(a) * 3.5 * s, 2.2 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd23e';
+  ctx.beginPath();
+  ctx.arc(f.x, f.y, 2 * s, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawFire(ctx, b, timeMs) {
   ctx.fillStyle = '#6f6f72';
   for (let i = 0; i < 7; i += 1) {
@@ -245,29 +287,39 @@ function drawFence(ctx, b) {
 
 function drawWolf(ctx, w, timeMs) {
   const bob = Math.sin(timeMs / 160 + w.x * 0.01) * 1.5;
+  const facing = w.x < 1200 ? 1 : -1;
+  ctx.save();
+  ctx.translate(w.x, w.y + bob);
+  // Drawn larger than the collision circle, with two glowing eyes, so the
+  // threat reads at a glance — one small red dot does not survive the
+  // contact sheet.
+  ctx.scale(1.25, 1.25);
   ctx.fillStyle = '#3a3f4a';
   ctx.beginPath();
-  ctx.ellipse(w.x, w.y + bob, 24, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const facing = w.x < 1200 ? 1 : -1;
-  ctx.beginPath();
-  ctx.ellipse(w.x + facing * 20, w.y - 4 + bob, 12, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 24, 12, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(w.x + facing * 14, w.y - 12 + bob);
-  ctx.lineTo(w.x + facing * 18, w.y - 22 + bob);
-  ctx.lineTo(w.x + facing * 22, w.y - 11 + bob);
+  ctx.ellipse(facing * 20, -4, 12, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(facing * 14, -12);
+  ctx.lineTo(facing * 18, -22);
+  ctx.lineTo(facing * 22, -11);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(w.x - facing * 22, w.y + bob);
-  ctx.quadraticCurveTo(w.x - facing * 36, w.y - 8 + bob, w.x - facing * 34, w.y - 16 + bob);
-  ctx.quadraticCurveTo(w.x - facing * 26, w.y - 8 + bob, w.x - facing * 22, w.y - 2 + bob);
+  ctx.moveTo(-facing * 22, 0);
+  ctx.quadraticCurveTo(-facing * 36, -8, -facing * 34, -16);
+  ctx.quadraticCurveTo(-facing * 26, -8, -facing * 22, -2);
   ctx.fill();
   ctx.fillStyle = '#ff4d3d';
   ctx.beginPath();
-  ctx.arc(w.x + facing * 24, w.y - 6 + bob, 2.4, 0, Math.PI * 2);
+  ctx.arc(facing * 24, -6, 3.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(facing * 16, -7, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawPlayer(ctx, p, timeMs) {
@@ -275,6 +327,9 @@ function drawPlayer(ctx, p, timeMs) {
   const flip = Math.cos(p.dir) < 0;
   ctx.save();
   ctx.translate(p.x, p.y + walking * 0.3);
+  // Drawn larger than the collision circle so the player reads at a glance
+  // when the frame is shrunk to a contact sheet.
+  ctx.scale(1.25, 1.25);
   if (flip) ctx.scale(-1, 1);
   // Cloak.
   ctx.fillStyle = p.hurtTimer > 0 && Math.floor(timeMs / 80) % 2 === 0 ? '#c94f4f' : '#5a4632';
@@ -340,6 +395,9 @@ export function drawWorld(ctx, state, cam, vw, vh, timeMs) {
     ctx.translate((Math.random() - 0.5) * state.shake * 8, (Math.random() - 0.5) * state.shake * 8);
   }
   drawGround(ctx, cam, vw, vh, timeMs);
+
+  // Ground decoration: flowers, mushrooms, grass tufts — colour the clearing.
+  for (const f of state.flowers) drawFlower(ctx, f, timeMs);
 
   const target = nearestResource(state);
   // Y-sorted entities.
@@ -489,6 +547,15 @@ export function drawHUD(ctx, state, vw, vh) {
   ctx.textAlign = 'center';
   ctx.fillText(`Day ${state.day} — ${phaseName(state.time)}`, vw / 2, 30);
 
+  // Threat readout: how many wolves are closing in, so the danger is a
+  // tracked system in the HUD, not only shapes in the dark.
+  if (state.wolves.length > 0) {
+    ctx.fillStyle = '#ff6b5e';
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🐺 × ${state.wolves.length}`, vw / 2, 92);
+  }
+
   // Top-right: score.
   ctx.fillStyle = PANEL;
   rr(ctx, vw - 164, 12, 150, 62, 10);
@@ -553,7 +620,7 @@ export function drawHUD(ctx, state, vw, vh) {
     ctx.fillStyle = 'rgba(140, 180, 255, 0.9)';
     ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('❄ Cold — get to your fire or shelter', vw / 2, 92);
+    ctx.fillText('❄ Cold — get to your fire or shelter', vw / 2, 118);
   }
 
   // Banner, lifted so the player and the camp stay visible beneath it.

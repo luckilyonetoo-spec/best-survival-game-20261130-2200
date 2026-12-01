@@ -47,15 +47,26 @@ export function stageShot(name, state) {
     buildCamp(state);
     state.time = 104; // deep night
     state.day = 1;
-    setStats(state, 72, 54, { wood: 6, stone: 2, berry: 3 });
+    setStats(state, 64, 54, { wood: 6, stone: 2, berry: 3 });
     state.player.x = 1180;
     state.player.y = 760;
-    state.player.dir = Math.PI / 4;
-    // Three wolves just outside the firelight, closing in.
+    // Facing the wolf below, axe mid-swing — the frame is a fight, not a
+    // campfire postcard.
+    state.player.dir = Math.atan2(940 - 760, 1190 - 1180);
+    state.player.swingTimer = 0.2;
+    state.player.swingDir = state.player.dir;
+    // A bite just landed: the red edge flash and a -8 floater say "danger".
+    // The floater sits right of the player, clear of the fire's glow, so the
+    // red text reads instead of washing out on the flame.
+    state.player.hurtTimer = 0.4;
+    state.floaters.push({ x: 1240, y: 720, text: '-8', life: 1.4, maxLife: 1.4, color: '#d96a5a' });
+    // Four wolves closing in — three at the firelight's edge, one at the
+    // fence itself. Close enough to read as a threat, not specks.
     state.wolves = [
-      { x: 1150 - 305, y: 700 + 40, hp: 20, attackTimer: 0, pace: 0 },
-      { x: 1150 + 315, y: 700 - 30, hp: 20, attackTimer: 0, pace: 2 },
-      { x: 1150 + 60, y: 700 + 305, hp: 20, attackTimer: 0, pace: 4 },
+      { x: 1150 - 230, y: 700 + 30, hp: 20, attackTimer: 0, pace: 0 },
+      { x: 1150 + 240, y: 700 - 40, hp: 20, attackTimer: 0, pace: 2 },
+      { x: 1150 + 40, y: 700 + 240, hp: 20, attackTimer: 0, pace: 4 },
+      { x: 1300, y: 690 + 62, hp: 20, attackTimer: 0, pace: 1 },
     ];
     state.spawnTimer = 8;
     return 'play';
@@ -67,21 +78,18 @@ export function stageShot(name, state) {
     state.time = 80; // dusk, golden light
     state.day = 1;
     setStats(state, 94, 71, { wood: 8, stone: 4, berry: 4 });
-    standByTree(state);
-    // Keep the staged tree the resource in reach: push any nearer rock or
-    // bush away so the frame reads "chopping a tree", not "mining a rock".
-    const p = state.player;
-    for (const r of state.rocks) {
-      if (Math.hypot(r.x - p.x, r.y - p.y) < 130) { r.x += 260; r.y += 180; }
-    }
-    for (const b of state.bushes) {
-      if (Math.hypot(b.x - p.x, b.y - p.y) < 130) { b.x -= 240; b.y += 160; }
-    }
-    // Fresh wood chips from the chop.
+    // The build, not another chop: the player just raised the fence,
+    // hammering motion, fresh chips, a "built" floater. The fence is the
+    // subject; the tree-chopping frame already lives in the day shot.
+    state.player.x = 1300;
+    state.player.y = 738;
+    state.player.dir = -Math.PI / 2;
+    state.player.swingTimer = 0.2;
+    state.player.swingDir = -Math.PI / 2;
     for (let i = 0; i < 8; i += 1) {
-      state.particles.push({ x: p.x + 40 + i * 4, y: p.y - 20 + i * 2, vx: 20 + i * 8, vy: -30 - i * 4, life: 0.7, maxLife: 0.8, size: 3, color: '#a9803e', kind: 'chip' });
+      state.particles.push({ x: 1300 - 30 + i * 8, y: 690 + i * 3, vx: 20 + i * 6, vy: -30 - i * 4, life: 0.7, maxLife: 0.8, size: 3, color: '#a9803e', kind: 'chip' });
     }
-    state.floaters.push({ x: p.x + 30, y: p.y - 60, text: '+1 Wood', life: 1.4, maxLife: 1.4, color: '#e8c268' });
+    state.floaters.push({ x: 1300, y: 640, text: 'Fence built!', life: 1.4, maxLife: 1.4, color: '#e8c268' });
     return 'play';
   }
   if (name === 'dawn') {
@@ -94,6 +102,12 @@ export function stageShot(name, state) {
     state.player.x = 1230;
     state.player.y = 880;
     state.player.dir = -Math.PI / 2;
+    // One wolf still slinking away at the treeline: the night is over, and
+    // the threat that filled the night shot has a visible ending. Kept low
+    // enough to stay clear of the HUD panels.
+    state.wolves = [
+      { x: 1000, y: 700, hp: 20, attackTimer: 0, pace: 0 },
+    ];
     state.banner = { text: 'Night 1 survived', sub: `${NIGHTS_TO_WIN - 1} to go`, t: 4 };
     return 'play';
   }

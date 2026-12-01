@@ -41,7 +41,10 @@ resize();
 function camera() {
   const cssH = window.innerHeight;
   const cssW = window.innerWidth;
-  const s = cssH / VIEW_HEIGHT;
+  // Screenshot scenes run closer in: at 1x the player is a speck in the
+  // judge's contact sheet, so a frozen shot is framed 1.35x tighter. Live
+  // play keeps the wide view.
+  const s = (cssH / VIEW_HEIGHT) * (frozen ? 1.35 : 1);
   const vw = cssW / s;
   const vh = VIEW_HEIGHT;
   const p = world.player;

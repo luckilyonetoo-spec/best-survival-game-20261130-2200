@@ -55,6 +55,7 @@ export function createWorld(seed) {
     trees: [],
     rocks: [],
     bushes: [],
+    flowers: [], // ground decoration: flowers, mushrooms, grass tufts
     buildings: [], // { kind: 'fire' | 'shelter' | 'fence', x, y, w, h, lit }
     wolves: [],
     particles: [],
@@ -90,7 +91,7 @@ export function resetWorld(state) {
   state.trees = [];
   state.rocks = [];
   state.bushes = [];
-  for (let i = 0; i < 15; i += 1) {
+  for (let i = 0; i < 20; i += 1) {
     let x = 0;
     let y = 0;
     do {
@@ -99,7 +100,7 @@ export function resetWorld(state) {
     } while (!farFromCentre(x, y, 260) || inPond(x, y));
     state.trees.push({ x, y, hits: 3, maxHits: 3, sway: rng() * Math.PI * 2, size: range(rng, 0.85, 1.2) });
   }
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 10; i += 1) {
     let x = 0;
     let y = 0;
     do {
@@ -108,7 +109,7 @@ export function resetWorld(state) {
     } while (!farFromCentre(x, y, 200) || inPond(x, y));
     state.rocks.push({ x, y, hits: 2, maxHits: 2, size: range(rng, 0.8, 1.25) });
   }
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 10; i += 1) {
     let x = 0;
     let y = 0;
     do {
@@ -116,6 +117,21 @@ export function resetWorld(state) {
       y = range(rng, 90, WORLD.height - 90);
     } while (!farFromCentre(x, y, 180) || inPond(x, y));
     state.bushes.push({ x, y, berries: 2, size: range(rng, 0.85, 1.15) });
+  }
+  // Ground decoration: flowers, mushrooms and grass tufts. Purely visual —
+  // no collision, no gathering — so they can grow close to the camp and
+  // colour the clearing. Seeded, so the same seed always gives the same bed.
+  state.flowers = [];
+  const petals = ['#e06a7a', '#ffd23e', '#f2e6c8', '#c98ad6', '#ff9a3c'];
+  for (let i = 0; i < 26; i += 1) {
+    let x = 0;
+    let y = 0;
+    do {
+      x = range(rng, 90, WORLD.width - 90);
+      y = range(rng, 90, WORLD.height - 90);
+    } while (inPond(x, y) || Math.hypot(x - WORLD.width / 2, y - WORLD.height / 2) < 120);
+    const kind = i % 5 === 0 ? 'mushroom' : i % 3 === 0 ? 'tuft' : 'flower';
+    state.flowers.push({ x, y, kind, color: petals[i % petals.length], size: range(rng, 0.8, 1.3), sway: rng() * Math.PI * 2 });
   }
   state.buildings = [];
   state.wolves = [];
